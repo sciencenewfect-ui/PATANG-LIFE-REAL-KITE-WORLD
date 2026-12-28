@@ -19,9 +19,9 @@ namespace PatangLife.Vehicle
         private Rigidbody body;
         private float throttle;
         private float steering;
-        private bool braking;
+        private bool braking;\n        private bool engineRunning = true;\n        private bool parkingBrake;
 
-        public float SpeedKmh => body == null ? 0f : body.velocity.magnitude * 3.6f;
+        public float SpeedKmh => body == null ? 0f : body.velocity.magnitude * 3.6f;\n        public bool EngineRunning => engineRunning;\n        public bool ParkingBrakeEngaged => parkingBrake;
 
         private void Awake()
         {
@@ -32,7 +32,7 @@ namespace PatangLife.Vehicle
 
         public void SetDriveInput(float value) => throttle = Mathf.Clamp(value, -1f, 1f);
         public void SetSteeringInput(float value) => steering = Mathf.Clamp(value, -1f, 1f);
-        public void SetBrake(bool value) => braking = value;
+        public void SetBrake(bool value) => braking = value;\n        public void SetEngineRunning(bool value) => engineRunning = value;\n        public void SetParkingBrake(bool value) => parkingBrake = value;
 
         private void FixedUpdate()
         {
@@ -41,9 +41,9 @@ namespace PatangLife.Vehicle
             Vector3 localVelocity = transform.InverseTransformDirection(body.velocity);
             float forwardSpeed = localVelocity.z;
 
-            if (throttle > 0f && forwardSpeed < maxForwardSpeed)
+            if (engineRunning && !parkingBrake && throttle > 0f && forwardSpeed < maxForwardSpeed)
                 body.AddForce(transform.forward * (throttle * acceleration), ForceMode.Acceleration);
-            else if (throttle < 0f && forwardSpeed > -maxReverseSpeed)
+            else if (engineRunning && !parkingBrake && throttle < 0f && forwardSpeed > -maxReverseSpeed)
                 body.AddForce(transform.forward * (throttle * reverseAcceleration), ForceMode.Acceleration);
 
             float steeringAuthority = Mathf.Clamp01(Mathf.Abs(forwardSpeed) / 2f);
@@ -51,7 +51,7 @@ namespace PatangLife.Vehicle
             body.AddTorque(Vector3.up * (steering * steeringTorque * steeringAuthority * direction),
                 ForceMode.Acceleration);
 
-            if (braking)
+            if (braking || parkingBrake)
             {
                 Vector3 planarVelocity = Vector3.ProjectOnPlane(body.velocity, Vector3.up);
                 body.AddForce(-planarVelocity * brakeStrength, ForceMode.Acceleration);
