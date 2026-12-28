@@ -3,6 +3,7 @@ using UnityEngine;
 namespace PatangLife.Friends
 {
     public enum FriendPersonality { Friendly, Competitive, Confident, Shy, Funny }
+    public enum KiteFlyingStyle { Balanced, Aggressive, Defensive, Tricky, Cautious }
 
     [CreateAssetMenu(menuName = "Patang Life/Friend Profile", fileName = "FriendProfile")]
     public sealed class FriendProfile : ScriptableObject
@@ -12,12 +13,21 @@ namespace PatangLife.Friends
         [SerializeField, Range(0f, 1f)] private float confidence = 0.6f;
         [SerializeField, Range(0f, 1f)] private float competitiveness = 0.5f;
         [SerializeField] private Color shirtColor = Color.blue;
+        [Header("Kite Flying Style")]
+        [SerializeField] private KiteFlyingStyle kiteStyle = KiteFlyingStyle.Balanced;
+        [SerializeField, Range(0.5f, 2f)] private float attackDrive = 1f;
+        [SerializeField, Range(0.5f, 2f)] private float evasionDrive = 1f;
+        [SerializeField, Range(0f, 1f)] private float trickiness = 0.25f;
 
         public string FriendName => friendName;
         public FriendPersonality Personality => personality;
         public float Confidence => confidence;
         public float Competitiveness => competitiveness;
         public Color ShirtColor => shirtColor;
+        public KiteFlyingStyle KiteStyle => kiteStyle;
+        public float AttackDrive => attackDrive;
+        public float EvasionDrive => evasionDrive;
+        public float Trickiness => trickiness;
 
         public string GetDuelReaction(bool won)
         {
