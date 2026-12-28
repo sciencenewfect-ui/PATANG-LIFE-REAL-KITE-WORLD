@@ -1,4 +1,5 @@
 using UnityEngine;
+using UnityEngine.Animations.Rigging;
 using PatangLife.Kite;
 
 namespace PatangLife.Player
@@ -17,6 +18,13 @@ namespace PatangLife.Player
         [SerializeField] private KiteFlightController flight;
         [SerializeField] private KiteReelController reel;
         [SerializeField] private KiteStringTether tether;
+        [SerializeField] private KiteLaunchController launch;
+
+        [Header("Hand IK blend")]
+        [SerializeField] private TwoBoneIKConstraint leftHandIK;
+        [SerializeField] private TwoBoneIKConstraint rightHandIK;
+        [SerializeField, Range(0f, 1f)] private float engagedIKWeight = 1f;
+        [SerializeField, Min(0f)] private float ikBlendSpeed = 5f;
 
         [Header("Target positions in character-root local space")]
         [SerializeField] private Vector3 leftRestOffset = new Vector3(-0.28f, 1.28f, 0.38f);
@@ -40,6 +48,8 @@ namespace PatangLife.Player
         {
             if (characterRoot == null || leftHandTarget == null || rightHandTarget == null) return;
 
+            UpdateIKWeight();
+
             Vector2 steer = flight != null ? flight.CurrentSteering : Vector2.zero;
             float reelInput = reel != null ? reel.ReelInput : 0f;
             float tension01 = tether != null
@@ -55,6 +65,18 @@ namespace PatangLife.Player
 
             MoveTarget(leftHandTarget, characterRoot.TransformPoint(leftLocal));
             MoveTarget(rightHandTarget, characterRoot.TransformPoint(rightLocal));
+        }
+
+        private void UpdateIKWeight()
+        {
+            bool engaged = launch != null && launch.HasLaunched;
+            float targetWeight = engaged ? engagedIKWeight : 0f;
+            float blend = 1f - Mathf.Exp(-ikBlendSpeed * Time.deltaTime);
+
+            if (leftHandIK != null)
+                leftHandIK.weight = Mathf.Lerp(leftHandIK.weight, targetWeight, blend);
+            if (rightHandIK != null)
+                rightHandIK.weight = Mathf.Lerp(rightHandIK.weight, targetWeight, blend);
         }
 
         private void MoveTarget(Transform target, Vector3 worldPosition)
