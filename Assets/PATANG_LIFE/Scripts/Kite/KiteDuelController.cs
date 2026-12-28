@@ -12,7 +12,7 @@ namespace PatangLife.Kite
     {
         [SerializeField] private Transform playerKite;
         [SerializeField] private Transform opponentKite;
-        [SerializeField] private FriendGroupDirector friendGroup;
+        [SerializeField] private FriendGroupDirector friendGroup;\n        [SerializeField] private KiteFallController opponentFallController;
         [SerializeField, Min(0.1f)] private float clashDistance = 2.2f;
         [SerializeField, Min(0.1f)] private float secondsToCut = 3.5f;
         [SerializeField, Min(0f)] private float progressDecayPerSecond = 0.8f;
