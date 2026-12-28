@@ -55,7 +55,10 @@ namespace PatangLife.Kite
             if (opponentFallController != null)
                 opponentFallController.StartFalling();
             if (friendGroup != null)
+            {
                 friendGroup.AnnounceKiteCut(cutPosition);
+                friendGroup.AnnounceDuelResult(true);
+            }
             Debug.Log("Woh kaata! Opponent kite cut.", this);
         }
 
