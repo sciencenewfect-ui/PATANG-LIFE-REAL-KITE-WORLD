@@ -32,6 +32,13 @@ namespace PatangLife.Friends
             return winner;
         }
 
+        public void AnnounceDuelResult(bool playerWon)
+        {
+            if (friends == null) return;
+            foreach (FriendBrain friend in friends)
+                if (friend != null) friend.ReactToDuelResult(playerWon);
+        }
+
         public void AnnounceKiteRecovered()
         {
             if (friends == null) return;
