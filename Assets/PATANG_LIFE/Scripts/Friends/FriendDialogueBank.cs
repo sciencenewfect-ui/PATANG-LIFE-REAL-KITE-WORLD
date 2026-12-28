@@ -36,6 +36,33 @@ namespace PatangLife.Friends
         public string GetCutReaction() => Pick(cutReactions);
         public string GetPlayerInteraction() => Pick(playerInteractions);
 
+        [TextArea] [SerializeField] private string[] kiteTalk =
+        {
+            "मेरी पतंग तो आज आसमान छूने वाली है!",
+            "पहले कन्नी का संतुलन देख लेना, फिर उड़ाना।"
+        };
+        [TextArea] [SerializeField] private string[] challengeTalk =
+        {
+            "मंज़ूर है भाई! देखते हैं किसकी पतंग टिकती है।",
+            "आ जा मैदान में, आज मज़ेदार पेच होगा!"
+        };
+        [TextArea] [SerializeField] private string[] windTalk =
+        {
+            "हवा अभी ठीक है, झोंके पर ध्यान रखना।",
+            "हवा बदल रही है, धागा थोड़ा संभालकर चलाना।"
+        };
+
+        public string GetTopicResponse(int topic)
+        {
+            switch (topic)
+            {
+                case 0: return Pick(kiteTalk);
+                case 1: return Pick(challengeTalk);
+                case 2: return Pick(windTalk);
+                default: return GetPlayerInteraction();
+            }
+        }
+
         private static string Pick(string[] lines)
         {
             if (lines == null || lines.Length == 0) return string.Empty;
