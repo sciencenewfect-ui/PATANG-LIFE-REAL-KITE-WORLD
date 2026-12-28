@@ -1,3 +1,4 @@
+// Android prototype build verification: 2026-12-28
 package com.patanglife.prototype
 
 import android.app.Activity
