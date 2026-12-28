@@ -75,6 +75,21 @@ namespace PatangLife.Friends
             SayCutReaction();
         }
 
+        public bool HasReachedDestination(float tolerance = 1.8f)
+        {
+            if (agent == null || !agent.isOnNavMesh || agent.pathPending) return false;
+            return agent.remainingDistance <= Mathf.Max(tolerance, agent.stoppingDistance);
+        }
+
+        public void OnKiteRecovered()
+        {
+            if (activity == FriendActivity.ChasingCutKite)
+            {
+                Speak("मिल गई पतंग! चलो वापस चलते हैं।");
+                ResumeFlying();
+            }
+        }
+
         public void ResumeFlying()
         {
             activity = FriendActivity.Idle;
