@@ -15,6 +15,7 @@ namespace PatangLife.Kite
 
         private float reelInput;
         public float LineLength { get; private set; }
+        public float ReelInput => reelInput;
 
         private void Awake()
         {
