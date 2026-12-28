@@ -3,16 +3,9 @@ using UnityEngine.AI;
 
 namespace PatangLife.Friends
 {
-    public enum FriendActivity
-    {
-        Idle,
-        WalkingToSpot,
-        PreparingKite,
-        FlyingKite,
-        ChasingCutKite
-    }
+    public enum FriendActivity { Idle, WalkingToSpot, PreparingKite, FlyingKite, ChasingCutKite }
 
-    /// <summary>Basic offline companion state machine. Requires a baked NavMesh for movement.</summary>
+    /// <summary>Offline companion state machine. Requires a baked NavMesh for movement.</summary>
     [RequireComponent(typeof(NavMeshAgent))]
     public sealed class FriendBrain : MonoBehaviour
     {
@@ -24,14 +17,15 @@ namespace PatangLife.Friends
         private NavMeshAgent agent;
         private float nextDecision;
         private FriendActivity activity = FriendActivity.Idle;
+        private bool hasArrivalTime;
+        private float arrivalTime;
 
         public FriendActivity Activity => activity;
         public string DisplayName => profile != null ? profile.FriendName : gameObject.name;
+        public bool HasChaseArrivalTime => hasArrivalTime;
+        public float ChaseArrivalTime => arrivalTime;
 
-        private void Awake()
-        {
-            agent = GetComponent<NavMeshAgent>();
-        }
+        private void Awake() { agent = GetComponent<NavMeshAgent>(); }
 
         private void Start()
         {
@@ -41,9 +35,15 @@ namespace PatangLife.Friends
 
         private void Update()
         {
+            if (activity == FriendActivity.ChasingCutKite && !hasArrivalTime &&
+                HasReachedDestination())
+            {
+                hasArrivalTime = true;
+                arrivalTime = Time.time;
+            }
+
             if (Time.time < nextDecision || activity == FriendActivity.ChasingCutKite)
                 return;
-
             nextDecision = Time.time + decisionInterval + Random.Range(0f, 3f);
             ChooseNextActivity();
         }
@@ -60,61 +60,49 @@ namespace PatangLife.Friends
                     return;
                 }
             }
-
-            activity = Random.value < 0.5f
-                ? FriendActivity.PreparingKite
-                : FriendActivity.FlyingKite;
-
+            activity = Random.value < 0.5f ? FriendActivity.PreparingKite : FriendActivity.FlyingKite;
             if (activity == FriendActivity.PreparingKite) SayChallenge();
         }
 
         public void OnKiteCut(Vector3 landingPosition)
         {
+            hasArrivalTime = false;
+            arrivalTime = 0f;
             activity = FriendActivity.ChasingCutKite;
             if (agent.isOnNavMesh) agent.SetDestination(landingPosition);
+            else Speak("रास्ता नहीं मिला, NavMesh जाँचो!");
             SayCutReaction();
         }
 
         public bool HasReachedDestination(float tolerance = 1.8f)
         {
-            if (agent == null || !agent.isOnNavMesh || agent.pathPending) return false;
+            if (agent == null || !agent.isOnNavMesh || agent.pathPending || !agent.hasPath)
+                return false;
             return agent.remainingDistance <= Mathf.Max(tolerance, agent.stoppingDistance);
         }
 
         public void OnKiteRecovered()
         {
-            if (activity == FriendActivity.ChasingCutKite)
-            {
-                Speak("मिल गई पतंग! चलो वापस चलते हैं।");
-                ResumeFlying();
-            }
+            if (activity != FriendActivity.ChasingCutKite) return;
+            Speak("मिल गई पतंग! चलो वापस चलते हैं।");
+            ResumeFlying();
         }
 
         public void ResumeFlying()
         {
+            hasArrivalTime = false;
             activity = FriendActivity.Idle;
+            if (agent != null && agent.isOnNavMesh) agent.ResetPath();
             nextDecision = Time.time + 1f;
         }
 
-        private void SayGreeting()
-        {
-            if (dialogueBank != null) Speak(dialogueBank.GetGreeting());
-        }
-
-        private void SayChallenge()
-        {
-            if (dialogueBank != null) Speak(dialogueBank.GetChallenge());
-        }
-
-        private void SayCutReaction()
-        {
-            if (dialogueBank != null) Speak(dialogueBank.GetCutReaction());
-        }
+        private void SayGreeting() { if (dialogueBank != null) Speak(dialogueBank.GetGreeting()); }
+        private void SayChallenge() { if (dialogueBank != null) Speak(dialogueBank.GetChallenge()); }
+        private void SayCutReaction() { if (dialogueBank != null) Speak(dialogueBank.GetCutReaction()); }
 
         private void Speak(string line)
         {
-            if (!string.IsNullOrWhiteSpace(line))
-                Debug.Log(DisplayName + ": " + line, this);
+            if (!string.IsNullOrWhiteSpace(line)) Debug.Log(DisplayName + ": " + line, this);
         }
     }
 }
