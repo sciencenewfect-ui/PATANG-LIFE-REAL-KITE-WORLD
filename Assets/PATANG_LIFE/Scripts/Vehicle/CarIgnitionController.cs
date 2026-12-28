@@ -10,7 +10,7 @@ namespace PatangLife.Vehicle
         [SerializeField] private float safeStopSpeedKmh = 2f;
 
         public bool IsIgnitionOn { get; private set; }
-        public bool IsParked { get; private set; } = true;
+        public bool IsParked { get; private set; } = true;\n\n        private void Awake()\n        {\n            if (car != null) car.SetParkingBrake(true);\n        }
 
         public void ToggleIgnition()
         {
