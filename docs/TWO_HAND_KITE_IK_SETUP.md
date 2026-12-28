@@ -27,3 +27,15 @@ Assign each target to its matching Two Bone IK Constraint. Start with modest tar
 ## Important limitations
 
 The script only moves two target transforms. It does not create a humanoid mesh, Avatar, bones, constraints, RigBuilder, animation clips, or a realistic hand grip. Those assets and components must be authored and wired in the Unity scene. The default offsets are starting values only and must be calibrated for the selected character.
+
+
+## Smooth IK engagement
+
+The driver can also blend the two arm constraints in and out:
+- Assign the left and right `TwoBoneIKConstraint` components to `leftHandIK` and `rightHandIK`.
+- Assign the scene's `KiteLaunchController` to `launch`.
+- When `HasLaunched` becomes true, both IK weights smoothly rise toward `engagedIKWeight`; when the launch is reset, they smoothly return toward zero.
+- Set `ikBlendSpeed` to tune the transition. A higher value blends faster.
+- If either constraint reference is left empty, target movement still runs, but that constraint's weight is not changed by this driver.
+
+This is a runtime control hook, not a substitute for a correctly rigged character. Verify hand placement and arm deformation on the chosen humanoid in Unity Play Mode.
