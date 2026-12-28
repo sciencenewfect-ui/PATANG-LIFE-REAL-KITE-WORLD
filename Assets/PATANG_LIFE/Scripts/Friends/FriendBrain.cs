@@ -17,11 +17,12 @@ namespace PatangLife.Friends
 
         private NavMeshAgent agent;
         private float nextDecision;
-        private FriendActivity activity = FriendActivity.Idle;
+        private FriendActivity SetActivity(FriendActivity.Idle);
         private bool hasArrivalTime;
         private float arrivalTime;
 
         public event Action<string, string> DialogueSpoken;
+        public event Action<FriendActivity> ActivityChanged;
         public FriendActivity Activity => activity;
         public string DisplayName => profile != null ? profile.FriendName : gameObject.name;
         public bool HasChaseArrivalTime => hasArrivalTime;
@@ -47,6 +48,13 @@ namespace PatangLife.Friends
             ChooseNextActivity();
         }
 
+        private void SetActivity(FriendActivity next)
+        {
+            if (activity == next) return;
+            activity = next;
+            ActivityChanged?.Invoke(activity);
+        }
+
         private void ChooseNextActivity()
         {
             if (flyingSpots != null && flyingSpots.Length > 0 && UnityEngine.Random.value < 0.65f)
@@ -54,12 +62,12 @@ namespace PatangLife.Friends
                 Transform spot = flyingSpots[UnityEngine.Random.Range(0, flyingSpots.Length)];
                 if (spot != null && agent.isOnNavMesh)
                 {
-                    activity = FriendActivity.WalkingToSpot;
+                    SetActivity(FriendActivity.WalkingToSpot);
                     agent.SetDestination(spot.position);
                     return;
                 }
             }
-            activity = UnityEngine.Random.value < 0.5f ? FriendActivity.PreparingKite : FriendActivity.FlyingKite;
+            SetActivity(UnityEngine.Random.value < 0.5f ? FriendActivity.PreparingKite : FriendActivity.FlyingKite);
             if (activity == FriendActivity.PreparingKite) SayChallenge();
         }
 
@@ -91,7 +99,7 @@ namespace PatangLife.Friends
         {
             hasArrivalTime = false;
             arrivalTime = 0f;
-            activity = FriendActivity.ChasingCutKite;
+            SetActivity(FriendActivity.ChasingCutKite);
             if (agent.isOnNavMesh) agent.SetDestination(landingPosition);
             else Speak("रास्ता नहीं मिला, NavMesh जाँचो!");
             SayCutReaction();
