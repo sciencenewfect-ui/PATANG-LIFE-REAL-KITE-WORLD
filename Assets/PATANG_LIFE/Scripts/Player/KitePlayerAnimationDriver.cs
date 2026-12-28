@@ -1,12 +1,12 @@
+using System.Collections.Generic;
 using UnityEngine;
 using PatangLife.Kite;
 
 namespace PatangLife.Player
 {
     /// <summary>
-    /// Feeds live kite/reel state into a humanoid Animator.
-    /// Animator Controller must define the parameter names below and contain
-    /// authored human animation clips; this script does not create animations.
+    /// Feeds kite/reel state into an authored humanoid Animator Controller.
+    /// Missing or incorrectly typed parameters are disabled safely and reported once.
     /// </summary>
     public sealed class KitePlayerAnimationDriver : MonoBehaviour
     {
@@ -27,17 +27,30 @@ namespace PatangLife.Player
         [SerializeField, Min(0f)] private float dampTime = 0.12f;
         [SerializeField, Min(0.01f)] private float maxTensionForAnimation = 28f;
 
-        private int steeringXHash;
-        private int steeringYHash;
-        private int reelHash;
-        private int tensionHash;
-        private int flyingHash;
-        private bool hasAnimator;
+        private int steeringXHash, steeringYHash, reelHash, tensionHash, flyingHash;
+        private bool hasSteeringX, hasSteeringY, hasReel, hasTension, hasFlying;
 
         private void Awake()
         {
-            hasAnimator = animator != null;
-            if (!hasAnimator) return;
+            if (animator == null)
+                animator = GetComponentInChildren<Animator>();
+
+            if (animator == null)
+            {
+                Debug.LogWarning("[KitePlayerAnimationDriver] No Animator assigned or found. Animation input is disabled.", this);
+                enabled = false;
+                return;
+            }
+
+            var parameterTypes = new Dictionary<string, AnimatorControllerParameterType>();
+            foreach (var parameter in animator.parameters)
+                parameterTypes[parameter.name] = parameter.type;
+
+            hasSteeringX = Validate(parameterTypes, steeringXParameter, AnimatorControllerParameterType.Float);
+            hasSteeringY = Validate(parameterTypes, steeringYParameter, AnimatorControllerParameterType.Float);
+            hasReel = Validate(parameterTypes, reelParameter, AnimatorControllerParameterType.Float);
+            hasTension = Validate(parameterTypes, tensionParameter, AnimatorControllerParameterType.Float);
+            hasFlying = Validate(parameterTypes, flyingParameter, AnimatorControllerParameterType.Bool);
 
             steeringXHash = Animator.StringToHash(steeringXParameter);
             steeringYHash = Animator.StringToHash(steeringYParameter);
@@ -46,22 +59,40 @@ namespace PatangLife.Player
             flyingHash = Animator.StringToHash(flyingParameter);
         }
 
+        private bool Validate(
+            Dictionary<string, AnimatorControllerParameterType> parameters,
+            string parameterName,
+            AnimatorControllerParameterType expectedType)
+        {
+            if (string.IsNullOrWhiteSpace(parameterName) ||
+                !parameters.TryGetValue(parameterName, out var actualType) ||
+                actualType != expectedType)
+            {
+                Debug.LogWarning(
+                    $"[KitePlayerAnimationDriver] Animator parameter '{parameterName}' is missing or is not {expectedType}. That input will be skipped.",
+                    this);
+                return false;
+            }
+
+            return true;
+        }
+
         private void Update()
         {
-            if (!hasAnimator || !animator.isActiveAndEnabled) return;
+            if (animator == null || !animator.isActiveAndEnabled) return;
 
             Vector2 steering = flight != null ? flight.CurrentSteering : Vector2.zero;
             float reelInput = reel != null ? reel.ReelInput : 0f;
             float tension = tether != null
-                ? Mathf.Clamp01(tether.CurrentTension / maxTensionForAnimation)
+                ? Mathf.Clamp01(tether.CurrentTension / Mathf.Max(0.01f, maxTensionForAnimation))
                 : 0f;
             bool flying = flight != null && flight.enabled;
 
-            animator.SetFloat(steeringXHash, steering.x, dampTime, Time.deltaTime);
-            animator.SetFloat(steeringYHash, steering.y, dampTime, Time.deltaTime);
-            animator.SetFloat(reelHash, reelInput, dampTime, Time.deltaTime);
-            animator.SetFloat(tensionHash, tension, dampTime, Time.deltaTime);
-            animator.SetBool(flyingHash, flying);
+            if (hasSteeringX) animator.SetFloat(steeringXHash, steering.x, dampTime, Time.deltaTime);
+            if (hasSteeringY) animator.SetFloat(steeringYHash, steering.y, dampTime, Time.deltaTime);
+            if (hasReel) animator.SetFloat(reelHash, reelInput, dampTime, Time.deltaTime);
+            if (hasTension) animator.SetFloat(tensionHash, tension, dampTime, Time.deltaTime);
+            if (hasFlying) animator.SetBool(flyingHash, flying);
         }
     }
 }
