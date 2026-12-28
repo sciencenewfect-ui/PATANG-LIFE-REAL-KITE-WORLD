@@ -24,5 +24,14 @@ namespace PatangLife.Friends
         {
             if (nearbyFriend != null) nearbyFriend.InteractWithPlayer();
         }
+
+        public void AskAboutKites() => SendTopic(0);
+        public void ChallengeFriend() => SendTopic(1);
+        public void AskAboutWind() => SendTopic(2);
+
+        private void SendTopic(int topic)
+        {
+            if (nearbyFriend != null) nearbyFriend.RespondToPlayerTopic(topic);
+        }
     }
 }
