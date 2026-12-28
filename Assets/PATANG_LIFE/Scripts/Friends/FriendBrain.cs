@@ -17,7 +17,7 @@ namespace PatangLife.Friends
 
         private NavMeshAgent agent;
         private float nextDecision;
-        private FriendActivity SetActivity(FriendActivity.Idle);
+        private FriendActivity activity = FriendActivity.Idle;
         private bool hasArrivalTime;
         private float arrivalTime;
 
@@ -95,6 +95,12 @@ namespace PatangLife.Friends
             Speak(response);
         }
 
+        public void ReactToDuelResult(bool won)
+        {
+            Speak(profile != null ? profile.GetDuelReaction(won) :
+                (won ? "वाह भाई! शानदार मुकाबला!" : "कोई बात नहीं, अगली बार जीतेंगे!"));
+        }
+
         public void OnKiteCut(Vector3 landingPosition)
         {
             hasArrivalTime = false;
@@ -121,7 +127,7 @@ namespace PatangLife.Friends
         public void ResumeFlying()
         {
             hasArrivalTime = false;
-            activity = FriendActivity.Idle;
+            SetActivity(FriendActivity.Idle);
             if (agent != null && agent.isOnNavMesh) agent.ResetPath();
             nextDecision = Time.time + 1f;
         }
