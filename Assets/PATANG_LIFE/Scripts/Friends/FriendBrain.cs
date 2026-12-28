@@ -1,0 +1,105 @@
+using UnityEngine;
+using UnityEngine.AI;
+
+namespace PatangLife.Friends
+{
+    public enum FriendActivity
+    {
+        Idle,
+        WalkingToSpot,
+        PreparingKite,
+        FlyingKite,
+        ChasingCutKite
+    }
+
+    /// <summary>Basic offline companion state machine. Requires a baked NavMesh for movement.</summary>
+    [RequireComponent(typeof(NavMeshAgent))]
+    public sealed class FriendBrain : MonoBehaviour
+    {
+        [SerializeField] private FriendProfile profile;
+        [SerializeField] private FriendDialogueBank dialogueBank;
+        [SerializeField] private Transform[] flyingSpots;
+        [SerializeField, Min(0.5f)] private float decisionInterval = 8f;
+
+        private NavMeshAgent agent;
+        private float nextDecision;
+        private FriendActivity activity = FriendActivity.Idle;
+
+        public FriendActivity Activity => activity;
+        public string DisplayName => profile != null ? profile.FriendName : gameObject.name;
+
+        private void Awake()
+        {
+            agent = GetComponent<NavMeshAgent>();
+        }
+
+        private void Start()
+        {
+            SayGreeting();
+            nextDecision = Time.time + Random.Range(1f, decisionInterval);
+        }
+
+        private void Update()
+        {
+            if (Time.time < nextDecision || activity == FriendActivity.ChasingCutKite)
+                return;
+
+            nextDecision = Time.time + decisionInterval + Random.Range(0f, 3f);
+            ChooseNextActivity();
+        }
+
+        private void ChooseNextActivity()
+        {
+            if (flyingSpots != null && flyingSpots.Length > 0 && Random.value < 0.65f)
+            {
+                Transform spot = flyingSpots[Random.Range(0, flyingSpots.Length)];
+                if (spot != null && agent.isOnNavMesh)
+                {
+                    activity = FriendActivity.WalkingToSpot;
+                    agent.SetDestination(spot.position);
+                    return;
+                }
+            }
+
+            activity = Random.value < 0.5f
+                ? FriendActivity.PreparingKite
+                : FriendActivity.FlyingKite;
+
+            if (activity == FriendActivity.PreparingKite) SayChallenge();
+        }
+
+        public void OnKiteCut(Vector3 landingPosition)
+        {
+            activity = FriendActivity.ChasingCutKite;
+            if (agent.isOnNavMesh) agent.SetDestination(landingPosition);
+            SayCutReaction();
+        }
+
+        public void ResumeFlying()
+        {
+            activity = FriendActivity.Idle;
+            nextDecision = Time.time + 1f;
+        }
+
+        private void SayGreeting()
+        {
+            if (dialogueBank != null) Speak(dialogueBank.GetGreeting());
+        }
+
+        private void SayChallenge()
+        {
+            if (dialogueBank != null) Speak(dialogueBank.GetChallenge());
+        }
+
+        private void SayCutReaction()
+        {
+            if (dialogueBank != null) Speak(dialogueBank.GetCutReaction());
+        }
+
+        private void Speak(string line)
+        {
+            if (!string.IsNullOrWhiteSpace(line))
+                Debug.Log(DisplayName + ": " + line, this);
+        }
+    }
+}
