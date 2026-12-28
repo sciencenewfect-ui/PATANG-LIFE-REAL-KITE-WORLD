@@ -74,6 +74,19 @@ namespace PatangLife.Friends
             Speak(line);
         }
 
+        public void RespondToPlayerTopic(int topic)
+        {
+            if (activity == FriendActivity.ChasingCutKite)
+            {
+                Speak("पहले कटी पतंग पकड़ लें, फिर बात करेंगे!");
+                return;
+            }
+            string response = dialogueBank != null
+                ? dialogueBank.GetTopicResponse(topic)
+                : "हाँ भाई, बताओ!";
+            Speak(response);
+        }
+
         public void OnKiteCut(Vector3 landingPosition)
         {
             hasArrivalTime = false;
