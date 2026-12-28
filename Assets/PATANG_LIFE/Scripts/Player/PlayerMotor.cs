@@ -20,6 +20,8 @@ namespace PatangLife.Player
         private float pitch;
         private float verticalVelocity;
 
+        public Vector2 CurrentMoveInput => moveInput;
+
         private void Awake()
         {
             controller = GetComponent<CharacterController>();
