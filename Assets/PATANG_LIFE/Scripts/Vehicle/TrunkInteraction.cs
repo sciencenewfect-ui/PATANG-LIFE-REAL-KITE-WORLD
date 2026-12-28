@@ -6,7 +6,7 @@ namespace PatangLife.Vehicle
     /// <summary>Simple hinged boot interaction placeholder for the car preparation loop.</summary>
     public sealed class TrunkInteraction : MonoBehaviour
     {
-        [SerializeField] private Transform trunkLid;
+        [SerializeField] private Transform trunkLid;\n        [SerializeField] private CarIgnitionController ignition;
         [SerializeField] private Vector3 openLocalEuler = new Vector3(-55f, 0f, 0f);
         [SerializeField, Min(0.1f)] private float animationDuration = 0.65f;
 
@@ -16,7 +16,7 @@ namespace PatangLife.Vehicle
 
         private void Awake()
         {
-            if (trunkLid == null) return;
+            if (trunkLid == null) return;\n            if (ignition != null && !ignition.IsParked) return;
             closedRotation = trunkLid.localRotation;
             openRotation = Quaternion.Euler(openLocalEuler) * closedRotation;
         }
