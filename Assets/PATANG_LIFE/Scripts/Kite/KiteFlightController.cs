@@ -19,6 +19,7 @@ namespace PatangLife.Kite
         private Vector2 steering;
 
         public float StringTension { get; private set; }
+        public Vector2 CurrentSteering => steering;
 
         private void Awake()
         {
