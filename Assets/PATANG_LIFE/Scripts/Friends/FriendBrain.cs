@@ -1,3 +1,4 @@
+using System;
 using UnityEngine;
 using UnityEngine.AI;
 
@@ -20,6 +21,7 @@ namespace PatangLife.Friends
         private bool hasArrivalTime;
         private float arrivalTime;
 
+        public event Action<string, string> DialogueSpoken;
         public FriendActivity Activity => activity;
         public string DisplayName => profile != null ? profile.FriendName : gameObject.name;
         public bool HasChaseArrivalTime => hasArrivalTime;
@@ -30,29 +32,26 @@ namespace PatangLife.Friends
         private void Start()
         {
             SayGreeting();
-            nextDecision = Time.time + Random.Range(1f, decisionInterval);
+            nextDecision = Time.time + UnityEngine.Random.Range(1f, decisionInterval);
         }
 
         private void Update()
         {
-            if (activity == FriendActivity.ChasingCutKite && !hasArrivalTime &&
-                HasReachedDestination())
+            if (activity == FriendActivity.ChasingCutKite && !hasArrivalTime && HasReachedDestination())
             {
                 hasArrivalTime = true;
                 arrivalTime = Time.time;
             }
-
-            if (Time.time < nextDecision || activity == FriendActivity.ChasingCutKite)
-                return;
-            nextDecision = Time.time + decisionInterval + Random.Range(0f, 3f);
+            if (Time.time < nextDecision || activity == FriendActivity.ChasingCutKite) return;
+            nextDecision = Time.time + decisionInterval + UnityEngine.Random.Range(0f, 3f);
             ChooseNextActivity();
         }
 
         private void ChooseNextActivity()
         {
-            if (flyingSpots != null && flyingSpots.Length > 0 && Random.value < 0.65f)
+            if (flyingSpots != null && flyingSpots.Length > 0 && UnityEngine.Random.value < 0.65f)
             {
-                Transform spot = flyingSpots[Random.Range(0, flyingSpots.Length)];
+                Transform spot = flyingSpots[UnityEngine.Random.Range(0, flyingSpots.Length)];
                 if (spot != null && agent.isOnNavMesh)
                 {
                     activity = FriendActivity.WalkingToSpot;
@@ -60,8 +59,19 @@ namespace PatangLife.Friends
                     return;
                 }
             }
-            activity = Random.value < 0.5f ? FriendActivity.PreparingKite : FriendActivity.FlyingKite;
+            activity = UnityEngine.Random.value < 0.5f ? FriendActivity.PreparingKite : FriendActivity.FlyingKite;
             if (activity == FriendActivity.PreparingKite) SayChallenge();
+        }
+
+        public void InteractWithPlayer()
+        {
+            if (activity == FriendActivity.ChasingCutKite)
+            {
+                Speak("अभी रुको भाई, पहले कटी पतंग पकड़ लें!");
+                return;
+            }
+            string line = dialogueBank != null ? dialogueBank.GetPlayerInteraction() : "राम-राम भाई!";
+            Speak(line);
         }
 
         public void OnKiteCut(Vector3 landingPosition)
@@ -76,8 +86,7 @@ namespace PatangLife.Friends
 
         public bool HasReachedDestination(float tolerance = 1.8f)
         {
-            if (agent == null || !agent.isOnNavMesh || agent.pathPending || !agent.hasPath)
-                return false;
+            if (agent == null || !agent.isOnNavMesh || agent.pathPending || !agent.hasPath) return false;
             return agent.remainingDistance <= Mathf.Max(tolerance, agent.stoppingDistance);
         }
 
@@ -102,7 +111,9 @@ namespace PatangLife.Friends
 
         private void Speak(string line)
         {
-            if (!string.IsNullOrWhiteSpace(line)) Debug.Log(DisplayName + ": " + line, this);
+            if (string.IsNullOrWhiteSpace(line)) return;
+            Debug.Log(DisplayName + ": " + line, this);
+            DialogueSpoken?.Invoke(DisplayName, line);
         }
     }
 }
