@@ -4,15 +4,14 @@ using PatangLife.Friends;
 namespace PatangLife.Kite
 {
     /// <summary>
-    /// Simple proximity-based pech prototype. Two kites must remain close
-    /// while the player holds the clash input to build contest progress.
-    /// Tune thresholds in the Inspector; this is not real abrasive string physics.
+    /// Proximity-and-hold pech prototype. It does not simulate abrasive string contact.
     /// </summary>
     public sealed class KiteDuelController : MonoBehaviour
     {
         [SerializeField] private Transform playerKite;
         [SerializeField] private Transform opponentKite;
-        [SerializeField] private FriendGroupDirector friendGroup;\n        [SerializeField] private KiteFallController opponentFallController;
+        [SerializeField] private FriendGroupDirector friendGroup;
+        [SerializeField] private KiteFallController opponentFallController;
         [SerializeField, Min(0.1f)] private float clashDistance = 2.2f;
         [SerializeField, Min(0.1f)] private float secondsToCut = 3.5f;
         [SerializeField, Min(0f)] private float progressDecayPerSecond = 0.8f;
@@ -21,44 +20,49 @@ namespace PatangLife.Kite
         private bool alreadyCut;
         public float ClashProgress { get; private set; }
         public bool IsOpponentCut => alreadyCut;
+        public bool IsInClashRange { get; private set; }
 
-        public void SetClashInput(bool held)
-        {
-            clashHeld = held;
-        }
+        public void SetClashInput(bool held) => clashHeld = held;
 
         private void Update()
         {
             if (alreadyCut || playerKite == null || opponentKite == null)
-                return;
-
-            bool closeEnough = Vector3.Distance(playerKite.position, opponentKite.position) <= clashDistance;
-            if (clashHeld && closeEnough)
             {
-                ClashProgress = Mathf.MoveTowards(
-                    ClashProgress, 1f, Time.deltaTime / Mathf.Max(0.1f, secondsToCut));
-                if (ClashProgress >= 1f)
-                    CutOpponentKite();
+                IsInClashRange = false;
+                return;
+            }
+
+            IsInClashRange = Vector3.Distance(playerKite.position, opponentKite.position) <= clashDistance;
+            if (clashHeld && IsInClashRange)
+            {
+                ClashProgress = Mathf.MoveTowards(ClashProgress, 1f,
+                    Time.deltaTime / Mathf.Max(0.1f, secondsToCut));
+                if (ClashProgress >= 1f) CutOpponentKite();
             }
             else
             {
-                ClashProgress = Mathf.MoveTowards(
-                    ClashProgress, 0f, progressDecayPerSecond * Time.deltaTime);
+                ClashProgress = Mathf.MoveTowards(ClashProgress, 0f,
+                    progressDecayPerSecond * Time.deltaTime);
             }
         }
 
         private void CutOpponentKite()
         {
+            if (alreadyCut) return;
             alreadyCut = true;
-            Vector3 landingPoint = opponentKite.position;
+            clashHeld = false;
+            Vector3 cutPosition = opponentKite.position;
+            if (opponentFallController != null)
+                opponentFallController.StartFalling();
             if (friendGroup != null)
-                friendGroup.AnnounceKiteCut(landingPoint);
+                friendGroup.AnnounceKiteCut(cutPosition);
             Debug.Log("Woh kaata! Opponent kite cut.", this);
         }
 
         public void ResetDuel()
         {
             ClashProgress = 0f;
+            IsInClashRange = false;
             alreadyCut = false;
             clashHeld = false;
         }
